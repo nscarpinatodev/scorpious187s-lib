@@ -2,7 +2,7 @@
   "id": "scorpious187s-lib",
   "title": "Scorpious187's Module Library",
   "description": "Shared base library for the Scorpious187 module family: the common theme system (24 themes + custom editor), an update notifier board, per-system currency/XP/HP presets, and small utilities. Required by Scorpious187's themed modules; does nothing user-facing on its own beyond update notifications.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "library": true,
   "esmodules": [
     "scripts/lib.js"

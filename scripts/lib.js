@@ -8,6 +8,7 @@ import { THEME_CATEGORIES, THEME_VARS, getAllThemes, getTheme, getThemeChoices }
 import { ThemeManager, seedThemeFromLegacyModules } from './theming/theme-manager.js';
 import { registerTheming, unregisterTheming } from './theming/theme-registry.js';
 import { ThemeEditorApp } from './theming/theme-editor.js';
+import { ThemePickerApp } from './theming/theme-picker.js';
 import { enumerateNotifierTargets } from './notifier/discovery.js';
 import { registerNotifierSettings } from './notifier/settings.js';
 import { NotifierBoard, openBoard, runAutoDiscovery } from './notifier/board.js';
@@ -56,6 +57,15 @@ Hooks.once('init', () => {
     default: false,
   });
 
+  game.settings.registerMenu(MODULE_ID, 'themePicker', {
+    name: game.i18n.localize('S187LIB.ThemePicker.Title'),
+    label: game.i18n.localize('S187LIB.ThemePicker.Open'),
+    hint: game.i18n.localize('S187LIB.ThemePicker.MenuHint'),
+    icon: 'fas fa-swatchbook',
+    type: ThemePickerApp,
+    restricted: true,
+  });
+
   game.settings.registerMenu(MODULE_ID, 'themeEditor', {
     name: game.i18n.localize('S187LIB.ThemeEditor.Title'),
     label: game.i18n.localize('S187LIB.ThemeEditor.Open'),
@@ -79,7 +89,7 @@ Hooks.once('init', () => {
 });
 
 Hooks.once('ready', async () => {
-  await preloadTemplates(MODULE_ID, ['notifier-board.hbs', 'theme-editor.hbs']);
+  await preloadTemplates(MODULE_ID, ['notifier-board.hbs', 'theme-editor.hbs', 'theme-picker.hbs']);
 
   // Notifier settings live on each target module's namespace.
   for (const mod of enumerateNotifierTargets()) registerNotifierSettings(mod.id);
@@ -118,6 +128,7 @@ Hooks.once('init', () => {
       getTheme,
       getThemeChoices,
       openEditor: () => new ThemeEditorApp().render(true),
+      openPicker: () => new ThemePickerApp().render(true),
     },
     notifier: {
       openBoard,

@@ -161,6 +161,105 @@
   padding: 4px 0;
 }
 
+/* ── Theme picker ─────────────────────────────────────────────────────────── */
+
+.s187-theme-picker .s187-picker {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.s187-picker-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.s187-picker-hint {
+  color: var(--s187-text-secondary);
+  font-style: italic;
+  margin: 0 0 8px;
+}
+
+.s187-picker-category {
+  margin-bottom: 12px;
+}
+
+.s187-picker-category > h4 {
+  border-bottom: 1px solid var(--s187-border-light);
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+}
+
+.s187-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.s187-picker-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 8px;
+  border: 2px solid var(--s187-border);
+  border-radius: var(--s187-radius);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.s187-picker-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px var(--s187-shadow);
+}
+
+.s187-picker-card.s187-selected {
+  border-color: var(--s187-accent);
+  box-shadow: 0 0 6px var(--s187-accent);
+}
+
+.s187-picker-card-header {
+  display: block;
+  padding: 4px 8px;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+
+.s187-picker-card-dots {
+  display: flex;
+  gap: 5px;
+  padding: 0 8px;
+}
+
+.s187-picker-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.s187-picker-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--s187-border-light);
+}
+
+.s187-picker-current {
+  flex: 1;
+  color: var(--s187-text-secondary);
+}
+
+.s187-picker-footer button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* ── Theme editor ─────────────────────────────────────────────────────────── */
 
 .s187-theme-editor .s187-editor {

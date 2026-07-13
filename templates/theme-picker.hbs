@@ -1,0 +1,40 @@
+<div class="s187-picker">
+  <div class="s187-picker-body">
+    <p class="s187-picker-hint">{{localize "S187LIB.ThemePicker.Hint"}}</p>
+    {{#each categories}}
+    <section class="s187-picker-category">
+      <h4><i class="{{this.icon}}"></i> {{this.label}}</h4>
+      <div class="s187-picker-grid">
+        {{#each this.themes}}
+        <button type="button" class="s187-picker-card {{#if this.selected}}s187-selected{{/if}}"
+                data-action="previewTheme" data-theme-id="{{this.id}}"
+                data-tooltip="{{this.description}}" style="{{this.bodyStyle}}">
+          <span class="s187-picker-card-header" style="{{this.headerStyle}}">
+            <i class="{{this.icon}}"></i> {{this.label}}
+          </span>
+          <span class="s187-picker-card-dots">
+            {{#each this.dots}}
+            <span class="s187-picker-dot" style="background:{{this}};"></span>
+            {{/each}}
+          </span>
+        </button>
+        {{/each}}
+      </div>
+    </section>
+    {{/each}}
+  </div>
+  <footer class="s187-picker-footer">
+    <span class="s187-picker-current">
+      {{localize "S187LIB.ThemePicker.Previewing"}}: <strong>{{previewLabel}}</strong>
+    </span>
+    <button type="button" data-action="openEditor">
+      <i class="fas fa-palette"></i> {{localize "S187LIB.ThemeEditor.Open"}}
+    </button>
+    <button type="button" data-action="cancelTheme">
+      <i class="fas fa-times"></i> {{localize "S187LIB.ThemePicker.Cancel"}}
+    </button>
+    <button type="button" data-action="saveTheme" {{#unless dirty}}disabled{{/unless}}>
+      <i class="fas fa-save"></i> {{localize "S187LIB.ThemePicker.Save"}}
+    </button>
+  </footer>
+</div>

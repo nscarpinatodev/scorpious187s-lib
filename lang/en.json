@@ -3,6 +3,15 @@
   "S187LIB.Settings.ThemeHint": "The shared visual theme applied to every Scorpious187 module window (Quest Tracker, Customizable Shop, Loot Roller, ...).",
   "S187LIB.Settings.Debug": "Debug Logging",
 
+  "S187LIB.ThemePicker.Title": "Theme Preview",
+  "S187LIB.ThemePicker.Open": "Preview Themes",
+  "S187LIB.ThemePicker.MenuHint": "Browse every theme as a live preview and apply one to all Scorpious187 modules at once.",
+  "S187LIB.ThemePicker.Hint": "Click a theme to preview it live across every open Scorpious187 window. Save applies it for the whole world; Cancel restores your current theme.",
+  "S187LIB.ThemePicker.Previewing": "Previewing",
+  "S187LIB.ThemePicker.Save": "Save & Apply",
+  "S187LIB.ThemePicker.Cancel": "Cancel",
+  "S187LIB.ThemePicker.Saved": "Family theme set to {theme}.",
+
   "S187LIB.ThemeEditor.Title": "Custom Theme Editor",
   "S187LIB.ThemeEditor.Open": "Open Theme Editor",
   "S187LIB.ThemeEditor.MenuHint": "Build a custom color theme shared by every Scorpious187 module.",
