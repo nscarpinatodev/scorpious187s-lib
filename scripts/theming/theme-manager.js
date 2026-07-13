@@ -80,6 +80,10 @@ export class ThemeManager {
     const resolved = themeId ?? ThemeManager.activeThemeId();
     ThemeManager._setRootVars(ThemeManager.composeVars(resolved));
     el.dataset.s187Theme = resolved;
+    if (reg?.datasetKey) {
+      el.dataset[reg.datasetKey] = resolved;
+      ThemeManager._restampDataset(reg.datasetKey, resolved);
+    }
     ThemeManager._styleWindow(el, reg);
   }
 
@@ -121,12 +125,22 @@ export class ThemeManager {
 
   static _restyleOpenWindows(themeId) {
     for (const reg of allRegistrations()) {
+      if (reg.datasetKey) ThemeManager._restampDataset(reg.datasetKey, themeId);
       if (!reg.windowClass) continue;
       document.querySelectorAll(`.application.${reg.windowClass}`).forEach(el => {
         el.dataset.s187Theme = themeId;
+        if (reg.datasetKey) el.dataset[reg.datasetKey] = themeId;
         ThemeManager._styleWindow(el, reg);
       });
     }
+  }
+
+  /** Re-stamp every element carrying a legacy theme dataset attribute. */
+  static _restampDataset(datasetKey, themeId) {
+    const attr = 'data-' + datasetKey.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+    document.querySelectorAll(`[${attr}]`).forEach(el => {
+      el.dataset[datasetKey] = themeId;
+    });
   }
 
   /** Inline chrome/backgrounds for one window, using the module's own prefix. */

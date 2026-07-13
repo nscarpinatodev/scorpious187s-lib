@@ -22,6 +22,10 @@
  *                                   Static var overrides merged on top of every theme
  *                                   (e.g. module-configured fonts). Keys are canonical
  *                                   --s187-* names.
+ * @property {string}  [datasetKey]  Legacy dataset property (camelCase, e.g. 'sqtTheme')
+ *                                   the module's templates/stylesheets key off. Every
+ *                                   element carrying it is re-stamped with the active
+ *                                   theme id on theme changes.
  */
 
 const registrations = new Map();
