@@ -1,0 +1,218 @@
+/* Scorpious187's Module Library — canonical theme vars + lib UI (board, editor).
+ * The :root block is the fallback (Fantasy Parchment); the ThemeManager
+ * overrides these inline per the active family theme. */
+
+:root {
+  --s187-bg-primary:    #f5e6c8;
+  --s187-bg-secondary:  #ede0c4;
+  --s187-bg-header:     #c9a96e;
+  --s187-bg-item:       #faf3e0;
+  --s187-bg-item-hover: #f0e8d0;
+  --s187-text-primary:  #3d2b1f;
+  --s187-text-secondary:#6b4c35;
+  --s187-text-header:   #2a1a0e;
+  --s187-accent:        #8b4513;
+  --s187-accent-hover:  #a0522d;
+  --s187-border:        #c9a96e;
+  --s187-border-light:  #e0d0a8;
+  --s187-shadow:        rgba(61, 43, 31, 0.3);
+  --s187-badge-bg:      #8b4513;
+  --s187-badge-text:    #faf3e0;
+  --s187-btn-bg:        #8b4513;
+  --s187-btn-text:      #faf3e0;
+  --s187-btn-hover:     #a0522d;
+  --s187-buy:           #55aa55;
+  --s187-sell:          #aa3333;
+  --s187-infinite:      #2e8b57;
+  --s187-inactive-col:  #7a6a55;
+  --s187-available-col: #2f5f9e;
+  --s187-active-col:    #3d7a3d;
+  --s187-completed-col: #8a5f1a;
+  --s187-failed-col:    #992222;
+  --s187-font-heading:  'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+  --s187-font-body:     'Georgia', 'Times New Roman', serif;
+  --s187-radius:        4px;
+  --s187-header-texture: none;
+}
+
+/* ── Shared window shell ──────────────────────────────────────────────────── */
+
+.application.s187-window {
+  background: var(--s187-bg-primary);
+  color: var(--s187-text-primary);
+  font-family: var(--s187-font-body);
+  border: 1px solid var(--s187-border);
+  border-radius: var(--s187-radius);
+  box-shadow: 0 4px 18px var(--s187-shadow);
+}
+
+.s187-window h3,
+.s187-window h4 {
+  font-family: var(--s187-font-heading);
+  color: var(--s187-text-header);
+  border: none;
+  margin: 0;
+}
+
+.s187-window button {
+  background: var(--s187-btn-bg);
+  color: var(--s187-btn-text);
+  border: 1px solid var(--s187-border);
+  border-radius: var(--s187-radius);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.s187-window button:hover {
+  background: var(--s187-btn-hover);
+  color: var(--s187-btn-text);
+}
+
+/* ── Notifier board ───────────────────────────────────────────────────────── */
+
+.s187-notifier-board .s187-board-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.s187-board-card {
+  background: var(--s187-bg-item);
+  border: 1px solid var(--s187-border);
+  border-radius: var(--s187-radius);
+  padding: 10px;
+}
+
+.s187-board-card.s187-critical {
+  border-color: var(--s187-failed-col);
+  box-shadow: 0 0 6px var(--s187-failed-col);
+}
+
+.s187-board-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--s187-border-light);
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+.s187-badge {
+  background: var(--s187-badge-bg);
+  color: var(--s187-badge-text);
+  border-radius: var(--s187-radius);
+  font-size: 0.75em;
+  padding: 2px 8px;
+  text-transform: uppercase;
+}
+
+.s187-badge-critical {
+  background: var(--s187-failed-col);
+}
+
+.s187-board-versions {
+  color: var(--s187-text-secondary);
+  margin: 4px 0;
+}
+
+.s187-board-notes {
+  background: var(--s187-bg-item-hover);
+  border-left: 3px solid var(--s187-accent);
+  border-radius: var(--s187-radius);
+  padding: 6px 10px;
+  margin: 6px 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.s187-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.s187-board-notice {
+  border-top: 1px dashed var(--s187-border-light);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.s187-board-empty {
+  text-align: center;
+  color: var(--s187-text-secondary);
+  padding: 16px;
+}
+
+.s187-board-disabled {
+  border-top: 2px solid var(--s187-border);
+  padding-top: 8px;
+}
+
+.s187-board-disabled-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+/* ── Theme editor ─────────────────────────────────────────────────────────── */
+
+.s187-theme-editor .s187-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.s187-editor-hint {
+  color: var(--s187-text-secondary);
+  font-style: italic;
+  margin: 0 0 4px;
+}
+
+.s187-editor-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.s187-editor-row {
+  display: grid;
+  grid-template-columns: 1fr 42px 110px;
+  align-items: center;
+  gap: 8px;
+}
+
+.s187-editor-row label {
+  color: var(--s187-text-primary);
+}
+
+.s187-editor-row input[type="color"] {
+  width: 42px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--s187-border);
+  border-radius: var(--s187-radius);
+  background: transparent;
+  cursor: pointer;
+}
+
+.s187-editor-row .s187-editor-wide {
+  grid-column: 2 / 4;
+}
+
+.s187-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--s187-border-light);
+}

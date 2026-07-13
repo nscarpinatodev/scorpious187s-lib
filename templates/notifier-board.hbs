@@ -1,0 +1,71 @@
+<div class="s187-board-body">
+  {{#if hasEntries}}
+  {{#each entries}}
+  <section class="s187-board-card {{#if this.update.critical}}s187-critical{{/if}}">
+    <header class="s187-board-card-header">
+      <h3>{{this.title}}</h3>
+      {{#if this.update.critical}}
+      <span class="s187-badge s187-badge-critical">{{localize "S187LIB.Notifier.Critical"}}</span>
+      {{/if}}
+    </header>
+
+    {{#if this.update}}
+    <div class="s187-board-update">
+      <p class="s187-board-versions">
+        {{localize "S187LIB.Notifier.UpdateAvailable"}}:
+        <strong>{{this.update.installedVersion}}</strong>
+        <i class="fas fa-arrow-right"></i>
+        <strong>{{this.update.latestVersion}}</strong>
+      </p>
+      {{#if this.update.notes}}
+      <div class="s187-board-notes">{{{this.update.notes}}}</div>
+      {{/if}}
+      <div class="s187-board-actions">
+        {{#if this.update.notesUrl}}
+        <button type="button" data-action="openNotes" data-url="{{this.update.notesUrl}}">
+          <i class="fas fa-external-link-alt"></i> {{localize "S187LIB.Notifier.ReleaseNotes"}}
+        </button>
+        {{/if}}
+        <button type="button" data-action="skipVersion"
+                data-module-id="{{this.moduleId}}" data-version="{{this.update.latestVersion}}">
+          <i class="fas fa-forward"></i> {{localize "S187LIB.Notifier.SkipVersion"}}
+        </button>
+        <button type="button" data-action="disableModule" data-module-id="{{this.moduleId}}">
+          <i class="fas fa-bell-slash"></i> {{localize "S187LIB.Notifier.Disable"}}
+        </button>
+      </div>
+    </div>
+    {{/if}}
+
+    {{#if this.announcement}}
+    <div class="s187-board-notice">
+      {{#if this.announcement.title}}<h4>{{this.announcement.title}}</h4>{{/if}}
+      <div class="s187-board-notes">{{{this.announcement.content}}}</div>
+      <div class="s187-board-actions">
+        <button type="button" data-action="dismissNotice"
+                data-module-id="{{this.moduleId}}" data-notice-id="{{this.announcement.id}}">
+          <i class="fas fa-check"></i> {{localize "S187LIB.Notifier.Dismiss"}}
+        </button>
+      </div>
+    </div>
+    {{/if}}
+  </section>
+  {{/each}}
+  {{else}}
+  <p class="s187-board-empty">{{localize "S187LIB.Notifier.NothingNew"}}</p>
+  {{/if}}
+
+  {{#if hasDisabled}}
+  <section class="s187-board-disabled">
+    <h4>{{localize "S187LIB.Notifier.DisabledHeading"}}</h4>
+    {{#each disabled}}
+    <div class="s187-board-disabled-row">
+      <span>{{this.title}}</span>
+      <button type="button" data-action="enableModule" data-module-id="{{this.moduleId}}">
+        <i class="fas fa-bell"></i> {{localize "S187LIB.Notifier.Enable"}}
+      </button>
+    </div>
+    {{/each}}
+  </section>
+  {{/if}}
+</div>

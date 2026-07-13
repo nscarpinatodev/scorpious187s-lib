@@ -1,0 +1,28 @@
+{
+  "S187LIB.Settings.Theme": "Family Theme",
+  "S187LIB.Settings.ThemeHint": "The shared visual theme applied to every Scorpious187 module window (Quest Tracker, Customizable Shop, Loot Roller, ...).",
+  "S187LIB.Settings.Debug": "Debug Logging",
+
+  "S187LIB.ThemeEditor.Title": "Custom Theme Editor",
+  "S187LIB.ThemeEditor.Open": "Open Theme Editor",
+  "S187LIB.ThemeEditor.MenuHint": "Build a custom color theme shared by every Scorpious187 module.",
+  "S187LIB.ThemeEditor.Hint": "Colors start from the active theme. Changes preview live; Save switches the family theme to Custom.",
+  "S187LIB.ThemeEditor.Save": "Save & Apply",
+  "S187LIB.ThemeEditor.Reset": "Reset",
+  "S187LIB.ThemeEditor.Saved": "Custom theme saved and applied.",
+
+  "S187LIB.Notifier.BoardTitle": "Scorpious187 Module Updates",
+  "S187LIB.Notifier.OpenBoard": "Check for Updates",
+  "S187LIB.Notifier.MenuHint": "Show updates and announcements for installed Scorpious187 modules.",
+  "S187LIB.Notifier.UpdateAvailable": "Update available",
+  "S187LIB.Notifier.Critical": "Critical",
+  "S187LIB.Notifier.ReleaseNotes": "Release Notes",
+  "S187LIB.Notifier.SkipVersion": "Skip This Version",
+  "S187LIB.Notifier.Disable": "Don't Notify Again",
+  "S187LIB.Notifier.Enable": "Re-enable",
+  "S187LIB.Notifier.Dismiss": "Dismiss",
+  "S187LIB.Notifier.NothingNew": "Everything is up to date — no new announcements.",
+  "S187LIB.Notifier.DisabledHeading": "Notifications disabled for:",
+  "S187LIB.Notifier.DisableSetting": "Disable update notifications: {title}",
+  "S187LIB.Notifier.DisableSettingHint": "Stop showing update and announcement notifications for this module on this client."
+}

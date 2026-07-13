@@ -1,0 +1,24 @@
+<div class="s187-editor-body">
+  <p class="s187-editor-hint">{{localize "S187LIB.ThemeEditor.Hint"}}</p>
+  <div class="s187-editor-rows">
+    {{#each vars}}
+    <div class="s187-editor-row">
+      <label>{{this.label}}</label>
+      {{#if this.isColor}}
+      <input type="color" data-var="{{this.key}}" value="{{this.value}}">
+      <input type="text" data-var="{{this.key}}" value="{{this.value}}" spellcheck="false">
+      {{else}}
+      <input type="text" class="s187-editor-wide" data-var="{{this.key}}" value="{{this.value}}" spellcheck="false">
+      {{/if}}
+    </div>
+    {{/each}}
+  </div>
+</div>
+<footer class="s187-editor-footer">
+  <button type="button" data-action="resetVars">
+    <i class="fas fa-rotate-left"></i> {{localize "S187LIB.ThemeEditor.Reset"}}
+  </button>
+  <button type="submit">
+    <i class="fas fa-save"></i> {{localize "S187LIB.ThemeEditor.Save"}}
+  </button>
+</footer>
