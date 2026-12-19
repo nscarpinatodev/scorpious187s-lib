@@ -1,3 +1,5 @@
+import { isNewerVersion } from './version.js';
+
 /**
  * Version-gated migration runner.
  *
@@ -25,11 +27,11 @@ export async function runMigrations(moduleId, steps) {
 
   const current = game.modules.get(moduleId)?.version ?? '0.0.0';
   const last = game.settings.get(moduleId, KEY);
-  if (!foundry.utils.isNewerVersion(current, last)) return;
+  if (!isNewerVersion(current, last)) return;
 
   const pending = steps
-    .filter(s => foundry.utils.isNewerVersion(s.version, last))
-    .sort((a, b) => (foundry.utils.isNewerVersion(a.version, b.version) ? 1 : -1));
+    .filter(s => isNewerVersion(s.version, last))
+    .sort((a, b) => (isNewerVersion(a.version, b.version) ? 1 : -1));
 
   for (const step of pending) {
     console.log(`${moduleId} | Running migration ${step.version}${step.label ? ` (${step.label})` : ''}`);
