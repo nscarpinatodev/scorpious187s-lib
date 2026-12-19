@@ -6,6 +6,14 @@ import { registerHelpers, preloadTemplates } from './utils/handlebars.js';
 import { makeLogger } from './utils/logger.js';
 import { runMigrations } from './utils/migrations.js';
 
+// Registered when the library itself is evaluated — ahead of every consumer's
+// hooks — so these flags are already true inside a consumer's own init/ready.
+// (Optional chaining only so this file can be imported outside Foundry.)
+let initFired = false;
+let readyFired = false;
+globalThis.Hooks?.once('init', () => { initFired = true; });
+globalThis.Hooks?.once('ready', () => { readyFired = true; });
+
 /**
  * One-call module bootstrap for family modules.
  *
@@ -26,6 +34,12 @@ import { runMigrations } from './utils/migrations.js';
  *   });
  *   mod.log('hello');  mod.socket.emit('type', {...});
  *
+ * Call it either at module scope (after a static import of scripts/api.js) or from
+ * inside your own init hook via `game.modules.get('scorpious187s-lib').api` —
+ * the published API does not exist before the library's init, so that is the
+ * earliest the second form can run. A stage whose hook has already fired runs
+ * immediately instead of waiting on a hook that will never fire again.
+ *
  * @returns {{ id: string, log: object, socket: object|null }} handle populated
  *          across init/ready; `socket` is null until the ready hook fires.
  */
@@ -45,15 +59,15 @@ export function registerModule({
 
   const handle = { id, log: makeLogger(id), socket: null };
 
-  Hooks.once('init', () => {
+  const runInit = () => {
     settings?.();
     if (helpersPrefix) registerHelpers(helpersPrefix);
     if (theme) registerTheming({ moduleId: id, ...theme });
     onInit?.();
     handle.log.log('Initialized');
-  });
+  };
 
-  Hooks.once('ready', async () => {
+  const runReady = async () => {
     if (templates?.length) await preloadTemplates(id, templates);
     if (socket) handle.socket = makeSocketRouter(id, socket);
     if (migrations?.length) await runMigrations(id, migrations);
@@ -67,7 +81,13 @@ export function registerModule({
     }
     await onReady?.();
     handle.log.log('Ready');
-  });
+  };
+
+  if (initFired) runInit();
+  else Hooks.once('init', runInit);
+
+  if (readyFired) runReady().catch(err => handle.log.error('ready stage failed:', err));
+  else Hooks.once('ready', runReady);
 
   return handle;
 }

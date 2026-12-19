@@ -10,7 +10,11 @@ import {
  *   currency     denominations + actor read/write (Shop, Loot Roller, QT)
  *   xp           XP path + applier                (Quest Tracker)
  *   hp           HP value/max resolution          (Token Damage Effects)
- *   creatureType creature-type resolution         (Token Damage Effects)
+ *   creatureType creature-type resolution         (Token Damage Effects, Token Library)
+ *
+ * A preset carries only what its system supports: `currency`, `xp`, `hp` and
+ * `creatureType` are each null when unknown, so consumers filter on the facet
+ * they need (see getSystemPresetList).
  *
  * Additional systems can be plugged in at runtime via registerSystemPreset()
  * — that keeps the Loot Roller's public "register your own system" promise.
@@ -104,9 +108,21 @@ export const SYSTEM_PRESETS = {
       },
     },
     xp: standardXP,
-    hp: attributesHP,
-    creatureType: actor =>
-      foundry.utils.getProperty(actor, 'system.details.type.value') ?? null,
+    hp: {
+      changedPaths: ['system.attributes.hp.value', 'system.attributes.hp.max', 'system.attributes.hp.tempmax'],
+      // effectiveMax includes temporary changes to the maximum (hp.tempmax), so a
+      // creature whose maximum was lowered is not shown as wounded at full HP.
+      resolve: actor =>
+        resolveByPaths(actor, 'system.attributes.hp.value', 'system.attributes.hp.effectiveMax') ??
+        resolveByPaths(actor, 'system.attributes.hp.value', 'system.attributes.hp.max'),
+    },
+    creatureType: actor => {
+      if (actor.type === 'vehicle') return 'vehicle';
+      const type = foundry.utils.getProperty(actor, 'system.details.type');
+      if (typeof type === 'string') return type;
+      // A "custom" type keeps its name in type.custom.
+      return (type?.value === 'custom' ? type.custom : type?.value) || type?.custom || null;
+    },
   },
 
   pf2e: {
@@ -161,7 +177,7 @@ export const SYSTEM_PRESETS = {
 
   sf2e: {
     id: 'sf2e',
-    label: 'Starfinder 2e (Credits)',
+    label: 'Starfinder 2e',
     currency: {
       // PF2e-based: currency is physical coin items managed via inventory.addCoins
       // with the keys { credits, upb }. 1 UPB ≈ 1 credit in value. No conversions.
@@ -294,8 +310,12 @@ export const SYSTEM_PRESETS = {
       resolve: actor => resolveByPaths(actor, 'system.health.value', 'system.health.max'),
     },
     creatureType: actor => {
-      // Actor type "robot" is always a construct.
-      if (actor.type === 'robot') return 'construct';
+      // Robots and vehicles are machines, whatever their origin says.
+      if (actor.type === 'robot' || actor.type === 'vehicle') return 'construct';
+
+      const bodyType = foundry.utils.getProperty(actor, 'system.bodyType');
+      if (bodyType === 'robot') return 'construct';
+
       const origin = foundry.utils.getProperty(actor, 'system.origin');
       if (origin && typeof origin === 'string') {
         const o = origin.toLowerCase();
@@ -306,6 +326,7 @@ export const SYSTEM_PRESETS = {
         if (o.includes('plant'))                                                  return 'plant';
         // "Mutated Human", "Human", "Vault Dweller", "Super Mutant" etc. → humanoid
       }
+      if (bodyType === 'quadruped' || bodyType === 'flyingInsect') return 'beast';
       return 'humanoid';
     },
   },
@@ -341,6 +362,59 @@ export const SYSTEM_PRESETS = {
     creatureType: actor =>
       foundry.utils.getProperty(actor, 'system.details.type.value') ??
       foundry.utils.getProperty(actor, 'system.details.type') ?? null,
+  },
+
+  // Keyed by the Foundry system id; 'dnd35e' is an alias.
+  D35E: {
+    id: 'D35E',
+    label: 'D&D 3.5e',
+    currency: null,
+    xp: null,
+    hp: attributesHP,
+    // The D35E system keeps the creature type (undead, construct, magicalBeast,
+    // ...) in attributes.creatureType; details.type holds only the subtypes
+    // ("Evil, Extraplanar, Lawful"), or "None".
+    creatureType: actor => {
+      const type = foundry.utils.getProperty(actor, 'system.attributes.creatureType');
+      if (typeof type !== 'string' || !type) return null;
+      if (type !== 'outsider') return type;
+      // Outsiders are told apart by alignment subtype: the good ones are
+      // celestials, the evil ones fiends, and the rest (genies, mephits,
+      // natives) are left untyped.
+      const subtypes = String(foundry.utils.getProperty(actor, 'system.details.type') ?? '').toLowerCase();
+      if (/\b(good|angel|archon|eladrin|guardinal)\b/.test(subtypes)) return 'celestial';
+      if (/\bevil\b/.test(subtypes)) return 'fiend';
+      return null;
+    },
+  },
+
+  outgunned: {
+    id: 'outgunned',
+    label: 'Outgunned',
+    currency: null,
+    xp: null,
+    hp: {
+      // Outgunned counts damage up: grit.value is the number of Grit boxes
+      // filled, out of grit.max. The system derives hp (max - filled) during
+      // data preparation, but updates only ever write grit, so watch grit.
+      changedPaths: ['system.grit.value', 'system.grit.max'],
+      resolve: actor => {
+        const filled = Number(foundry.utils.getProperty(actor, 'system.grit.value'));
+        const max = Number(foundry.utils.getProperty(actor, 'system.grit.max'));
+        if (!Number.isFinite(filled) || !Number.isFinite(max) || max <= 0) return null;
+        return { value: Math.min(Math.max(max - filled, 0), max), max };
+      },
+    },
+    creatureType: actor => {
+      // Supporting characters can be animals, or anything named in species
+      // (a drone, a robot dog); heroes and enemies are people.
+      if (actor.type === 'support') {
+        const species = String(foundry.utils.getProperty(actor, 'system.species') ?? '').toLowerCase();
+        if (/\b(robot|android|drone|droid|machine|cyborg|bot)\b/.test(species)) return 'construct';
+        if (foundry.utils.getProperty(actor, 'system.animal') === true) return 'beast';
+      }
+      return ['character', 'support', 'enemy'].includes(actor.type) ? 'humanoid' : null;
+    },
   },
 
   deltagreen: {
@@ -409,6 +483,7 @@ export const SYSTEM_PRESETS = {
 const SYSTEM_ALIASES = {
   pf1e: 'pf1',
   blackflag: 'black-flag',
+  dnd35e: 'D35E',
 };
 
 // ── Detection ────────────────────────────────────────────────────────────────
@@ -441,8 +516,14 @@ export function getSystemPreset(id = detectSystemId()) {
   return SYSTEM_PRESETS[id] ?? SYSTEM_PRESETS[SYSTEM_ALIASES[id]] ?? SYSTEM_PRESETS.custom;
 }
 
-export function getSystemPresetList() {
-  return Object.values(SYSTEM_PRESETS).map(p => ({ id: p.id, label: p.label }));
+/**
+ * List presets as { id, label }.
+ * @param {(preset: object) => boolean} [filter] Keep only matching presets,
+ *   e.g. `p => p.currency` for a currency picker or `p => p.hp` for an HP one.
+ */
+export function getSystemPresetList(filter) {
+  const presets = Object.values(SYSTEM_PRESETS);
+  return (filter ? presets.filter(filter) : presets).map(p => ({ id: p.id, label: p.label }));
 }
 
 /**

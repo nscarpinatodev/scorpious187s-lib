@@ -14,22 +14,28 @@ import { registerNotifierSettings } from './notifier/settings.js';
 import { NotifierBoard, openBoard, runAutoDiscovery } from './notifier/board.js';
 import * as systems from './systems/presets.js';
 import * as currency from './systems/currency.js';
+import * as itemDetail from './systems/item-detail.js';
 import { makeLogger } from './utils/logger.js';
 import { primaryGM, isPrimaryGM, runAsPrimaryGM } from './utils/gm.js';
 import { makeSocketRouter } from './utils/socket-router.js';
 import * as dialogs from './utils/dialogs.js';
 import { registerHelpers, preloadTemplates } from './utils/handlebars.js';
 import { addTokenHudButton } from './utils/token-hud.js';
+import { tokenDistance } from './utils/tokens.js';
 import { runMigrations } from './utils/migrations.js';
+import { compareSemver, isNewerVersion } from './utils/version.js';
 import { registerModule } from './bootstrap.js';
 
 const log = makeLogger(MODULE_ID);
 
 Hooks.once('init', () => {
+  // Setting and menu names/hints are passed as i18n KEYS: translations are not
+  // loaded until after the init hook, and the settings UI localizes them itself.
+
   // ── Family theme (world) — GM-controlled, drives every registered module ──
   game.settings.register(MODULE_ID, SETTINGS.THEME, {
-    name: game.i18n.localize('S187LIB.Settings.Theme'),
-    hint: game.i18n.localize('S187LIB.Settings.ThemeHint'),
+    name: 'S187LIB.Settings.Theme',
+    hint: 'S187LIB.Settings.ThemeHint',
     scope: 'world',
     config: true,
     type: String,
@@ -50,7 +56,7 @@ Hooks.once('init', () => {
   });
 
   game.settings.register(MODULE_ID, SETTINGS.DEBUG, {
-    name: game.i18n.localize('S187LIB.Settings.Debug'),
+    name: 'S187LIB.Settings.Debug',
     scope: 'client',
     config: true,
     type: Boolean,
@@ -58,27 +64,27 @@ Hooks.once('init', () => {
   });
 
   game.settings.registerMenu(MODULE_ID, 'themePicker', {
-    name: game.i18n.localize('S187LIB.ThemePicker.Title'),
-    label: game.i18n.localize('S187LIB.ThemePicker.Open'),
-    hint: game.i18n.localize('S187LIB.ThemePicker.MenuHint'),
+    name: 'S187LIB.ThemePicker.Title',
+    label: 'S187LIB.ThemePicker.Open',
+    hint: 'S187LIB.ThemePicker.MenuHint',
     icon: 'fas fa-swatchbook',
     type: ThemePickerApp,
     restricted: true,
   });
 
   game.settings.registerMenu(MODULE_ID, 'themeEditor', {
-    name: game.i18n.localize('S187LIB.ThemeEditor.Title'),
-    label: game.i18n.localize('S187LIB.ThemeEditor.Open'),
-    hint: game.i18n.localize('S187LIB.ThemeEditor.MenuHint'),
+    name: 'S187LIB.ThemeEditor.Title',
+    label: 'S187LIB.ThemeEditor.Open',
+    hint: 'S187LIB.ThemeEditor.MenuHint',
     icon: 'fas fa-palette',
     type: ThemeEditorApp,
     restricted: true,
   });
 
   game.settings.registerMenu(MODULE_ID, 'updateBoard', {
-    name: game.i18n.localize('S187LIB.Notifier.BoardTitle'),
-    label: game.i18n.localize('S187LIB.Notifier.OpenBoard'),
-    hint: game.i18n.localize('S187LIB.Notifier.MenuHint'),
+    name: 'S187LIB.Notifier.BoardTitle',
+    label: 'S187LIB.Notifier.OpenBoard',
+    hint: 'S187LIB.Notifier.MenuHint',
     icon: 'fas fa-bullhorn',
     type: NotifierBoardLauncher,
     restricted: false,
@@ -114,6 +120,8 @@ class NotifierBoardLauncher extends foundry.applications.api.ApplicationV2 {
 }
 
 // ── Public API ───────────────────────────────────────────────────────────────
+// The runtime mirror of scripts/api.js, for macros and post-init code. Family
+// modules should prefer the static import (see the header of api.js).
 
 Hooks.once('init', () => {
   game.modules.get(MODULE_ID).api = Object.freeze({
@@ -127,8 +135,8 @@ Hooks.once('init', () => {
       getAllThemes,
       getTheme,
       getThemeChoices,
-      openEditor: () => new ThemeEditorApp().render(true),
-      openPicker: () => new ThemePickerApp().render(true),
+      openEditor: () => new ThemeEditorApp().render({ force: true }),
+      openPicker: () => new ThemePickerApp().render({ force: true }),
     },
     notifier: {
       openBoard,
@@ -145,6 +153,7 @@ Hooks.once('init', () => {
       resolveHP: systems.resolveHP,
       resolveCreatureType: systems.resolveCreatureType,
       currency,
+      itemDetail,
     },
     utils: {
       makeLogger,
@@ -156,7 +165,10 @@ Hooks.once('init', () => {
       registerHelpers,
       preloadTemplates,
       addTokenHudButton,
+      tokenDistance,
       runMigrations,
+      compareSemver,
+      isNewerVersion,
     },
   });
 });
