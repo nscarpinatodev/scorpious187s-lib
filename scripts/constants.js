@@ -33,6 +33,9 @@ export const AUTHOR_PATTERN = /scorpious187|nscarpinatodev/i;
 export const EXPLICIT_MODULE_IDS = new Set([
   'mass-effect-sf2e-conversion',
   'mass-effect-actor-and-ancestry-compendium',
+  // Shipped through 14.7.0 with an author of just "Nick" and no URL, so those
+  // installs never match by author.
+  'scorpious187s-parchment-map',
 ]);
 
 /** Client settings the notifier registers on each target module's namespace. */
