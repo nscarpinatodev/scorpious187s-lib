@@ -1,6 +1,7 @@
 import { UPDATES_BASE_URL, NOTIFIER_SETTING_KEYS as K } from '../constants.js';
 import { fetchUpdateData } from './fetcher.js';
 import { getSetting, setSetting } from './settings.js';
+import { isNewerVersion } from '../utils/version.js';
 
 /**
  * Builds the data the NotifierBoard renders.
@@ -39,7 +40,7 @@ export async function collectModuleEntry(mod) {
   const latest = stripV(data.latestVersion);
   const installed = stripV(mod.version);
   let update = null;
-  if (latest && foundry.utils.isNewerVersion(latest, installed)) {
+  if (latest && isNewerVersion(latest, installed)) {
     const skipped = stripV(getSetting(mod.id, K.SKIPPED));
     if (latest !== skipped) {
       update = {
