@@ -19,16 +19,20 @@ export async function confirm(title, content) {
  * @param {string} title
  * @param {string} content HTML
  * @param {Array<{action: string, label: string}>} buttons
- * @returns {Promise<string>} The chosen action ("decline" when closed).
+ * @param {object} [options]
+ * @param {*} [options.dismissed='decline'] What to resolve with when the dialog
+ *   is closed without a choice. Pass null to tell a dismissal apart from a
+ *   "decline" button.
+ * @returns {Promise<string>} The chosen action, or `dismissed` when closed.
  */
-export async function promptChoice(title, content, buttons) {
+export async function promptChoice(title, content, buttons, { dismissed = 'decline' } = {}) {
   const result = await dialogV2().wait({
     window: { title },
     content,
     buttons: buttons.map(b => ({ action: b.action, label: b.label, callback: () => b.action })),
     rejectClose: false,
   });
-  return result ?? 'decline';
+  return result ?? dismissed;
 }
 
 /**

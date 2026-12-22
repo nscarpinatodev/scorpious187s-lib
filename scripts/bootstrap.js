@@ -8,11 +8,12 @@ import { runMigrations } from './utils/migrations.js';
 
 // Registered when the library itself is evaluated — ahead of every consumer's
 // hooks — so these flags are already true inside a consumer's own init/ready.
-// (Optional chaining only so this file can be imported outside Foundry.)
+// (Optional chaining only so this file can be imported outside Foundry, or
+// under a test harness that stubs Hooks only in part.)
 let initFired = false;
 let readyFired = false;
-globalThis.Hooks?.once('init', () => { initFired = true; });
-globalThis.Hooks?.once('ready', () => { readyFired = true; });
+globalThis.Hooks?.once?.('init', () => { initFired = true; });
+globalThis.Hooks?.once?.('ready', () => { readyFired = true; });
 
 /**
  * One-call module bootstrap for family modules.

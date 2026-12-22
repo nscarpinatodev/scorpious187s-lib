@@ -24,15 +24,19 @@
  *                                     Adds core's `active` class while true.
  * @param {(actor: Actor, hud: object) => boolean} [options.condition]
  *                                     Show the button only when this returns true.
+ * @param {boolean} [options.requireActor=true]
+ *                                     Skip tokens that have no actor. Pass false for
+ *                                     a button that acts on the token itself; `actor`
+ *                                     may then be null in every callback.
  * @param {(actor: Actor, hud: object, event: PointerEvent) => void|Promise<void>} options.onClick
  * @returns {number} The hook id, for `Hooks.off('renderTokenHUD', id)`.
  */
-export function addTokenHudButton({ cssClass, icon, tooltip, active, condition, onClick }) {
+export function addTokenHudButton({ cssClass, icon, tooltip, active, condition, onClick, requireActor = true }) {
   const resolve = (value, actor, hud) => (typeof value === 'function' ? value(actor, hud) : value);
 
   return Hooks.on('renderTokenHUD', (hud, html) => {
-    const actor = hud?.actor ?? hud?.object?.actor;
-    if (!actor) return;
+    const actor = hud?.actor ?? hud?.object?.actor ?? null;
+    if (requireActor && !actor) return;
     if (condition && !condition(actor, hud)) return;
 
     const root = html instanceof HTMLElement ? html : html?.[0];
