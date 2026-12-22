@@ -35,6 +35,100 @@ async function addByPath(actor, path, amount) {
   await actor.update({ [path]: current + amount });
 }
 
+// ── WFRP4e coins ─────────────────────────────────────────────────────────────
+// WFRP4e has no purse field: coins are `money` items, each worth
+// `system.coinValue.value` brass pennies apiece.
+
+const coinCount = item => Number(item.system?.quantity?.value) || 0;
+const coinWorth = item => Number(item.system?.coinValue?.value) || 0;
+const wfrpMoney = actor => [...(actor?.items ?? [])].filter(i => i.type === 'money' && coinWorth(i) > 0);
+const wfrpTotal = coins => coins.reduce((sum, i) => sum + coinCount(i) * coinWorth(i), 0);
+
+/** The system's own name for a coin ("Gold Crown"), as its market code looks it up. */
+const wfrpCoinName = denom => {
+  const key = `NAME.${denom.key.toUpperCase()}`;
+  const name = game.i18n.localize(key);
+  return name === key ? denom.label : name;
+};
+
+/** Of the given coin items, the stack that holds a denomination: by worth, then by name. */
+const wfrpStack = (coins, denom) => {
+  const same = coins.filter(i => coinWorth(i) === denom.value);
+  return same.find(i => i.name === wfrpCoinName(denom)) ?? same[0];
+};
+
+/** Item data for coins the actor has no stack of yet, from the system's compendium if it can. */
+async function wfrpNewCoin(denom, count) {
+  let source;
+  try {
+    source = (await game.wfrp4e?.utility?.allMoneyItems?.())?.find(i => coinWorth(i) === denom.value);
+  } catch { /* no compendium to copy from */ }
+  const { _id, ...data } = source ?? { name: wfrpCoinName(denom), type: 'money', system: {} };
+  return {
+    ...data,
+    system: { ...data.system, quantity: { value: count }, coinValue: { value: denom.value } },
+  };
+}
+
+/** Write coin counts: `counts` maps item id to quantity, `missing` is [denomination, count] pairs. */
+async function wfrpWrite(actor, counts, missing) {
+  const updates = [...counts].map(([_id, n]) => ({ _id, 'system.quantity.value': n }));
+  const created = await Promise.all(missing.map(([denom, n]) => wfrpNewCoin(denom, n)));
+  if (created.length) await actor.createEmbeddedDocuments('Item', created);
+  if (updates.length) await actor.updateEmbeddedDocuments('Item', updates);
+}
+
+/** Add coins ({ gc, ss, bp }, negative to take away) to the actor's stacks. */
+async function wfrpAddCoins(actor, preset, coins) {
+  const money = wfrpMoney(actor);
+  const counts = new Map();
+  const missing = [];
+  for (const denom of preset.currency?.denominations ?? preset.denominations) {
+    const n = Number(coins[denom.key]) || 0;
+    if (!n) continue;
+    const stack = wfrpStack(money, denom);
+    if (stack) counts.set(stack.id, coinCount(stack) + n);
+    else missing.push([denom, n]);
+  }
+  await wfrpWrite(actor, counts, missing);
+}
+
+async function wfrpAdjustWealth(actor, preset, deltaBase) {
+  const delta = Math.round(deltaBase);
+  const coins = splitToCoins(preset, Math.abs(delta));
+  if (delta >= 0) {
+    await wfrpAddCoins(actor, preset, coins);
+    return true;
+  }
+  const money = wfrpMoney(actor);
+  if (wfrpTotal(money) < -delta) return false;
+
+  // Pay with the exact coins when the actor has them, as the system does.
+  const { denominations } = preset;
+  const exact = denominations.every(d => {
+    const stack = wfrpStack(money, d);
+    return !coins[d.key] || (stack && coinCount(stack) >= coins[d.key]);
+  });
+  if (exact) {
+    await wfrpAddCoins(actor, preset, Object.fromEntries(Object.entries(coins).map(([k, n]) => [k, -n])));
+    return true;
+  }
+
+  // Otherwise make change. Homemade coins are only broken up if the rest won't do.
+  const usual = money.filter(i => denominations.some(d => coinWorth(i) === d.value));
+  const spent = wfrpTotal(usual) >= -delta ? usual : money;
+  const change = splitToCoins(preset, Math.floor(wfrpTotal(spent) + delta));
+  const counts = new Map(spent.map(i => [i.id, 0]));
+  const missing = [];
+  for (const d of denominations) {
+    const stack = wfrpStack(spent, d);
+    if (stack) counts.set(stack.id, change[d.key]);
+    else if (change[d.key]) missing.push([d, change[d.key]]);
+  }
+  await wfrpWrite(actor, counts, missing);
+  return true;
+}
+
 /** Default coin adder: increment each denomination's stored count. */
 async function defaultApplyCoins(actor, preset, coins) {
   const update = {};
@@ -284,8 +378,18 @@ export const SYSTEM_PRESETS = {
         { key: 'ss', label: 'Silver Shillings', value: 12 },
         { key: 'bp', label: 'Brass Pennies',    value: 1 },
       ],
-      path: key => `system.currency.${key}`,
-      getItemValue: genericItemValue,
+      path: key => `system.currency.${key}`, // fallback only
+      // Prices are { gc, ss, bp }, and add up: 1 gc 5 ss is 300 pennies.
+      getItemValue(item) {
+        const price = item.system?.price;
+        if (price && typeof price === 'object' && ['gc', 'ss', 'bp'].some(k => k in price)) {
+          return (Number(price.gc) || 0) * 240 + (Number(price.ss) || 0) * 12 + (Number(price.bp) || 0);
+        }
+        return genericItemValue(item);
+      },
+      getWealth: actor => wfrpTotal(wfrpMoney(actor)),
+      adjustWealth: wfrpAdjustWealth,
+      applyCoins: wfrpAddCoins,
     },
     xp: {
       path: 'system.details.experience.total',
@@ -344,7 +448,15 @@ export const SYSTEM_PRESETS = {
     currency: {
       denominations: [{ key: 'nuyen', label: 'Nuyen', value: 1 }],
       path: () => 'system.nuyen',
-      getItemValue: genericItemValue,
+      // Gear costs `technology.cost`: { base, value }, or a plain number before
+      // system version 0.38. `value` includes grades and other changes, but only
+      // a live item keeps it current. Lifestyles have a plain `system.cost`.
+      getItemValue(item) {
+        const cost = item.system?.technology?.cost;
+        if (cost === undefined || cost === null) return genericItemValue(item);
+        if (typeof cost !== 'object') return Number(cost) || 0;
+        return Number(item.toObject ? cost.value : cost.base) || 0;
+      },
       async applyCoins(actor, preset, coins) {
         if (!coins.nuyen) return;
         await addByPath(actor, 'system.nuyen', coins.nuyen);
