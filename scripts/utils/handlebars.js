@@ -37,7 +37,7 @@ export function registerHelpers(prefix) {
   }
 }
 
-/** Pre-load a module's templates (the v13+ namespaced loader). */
+/** Pre-load a module's templates (the namespaced loader). */
 export async function preloadTemplates(moduleId, names) {
   const paths = names.map(n => `modules/${moduleId}/templates/${n}`);
   return foundry.applications.handlebars.loadTemplates(paths);

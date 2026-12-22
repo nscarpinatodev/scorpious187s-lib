@@ -1,6 +1,6 @@
 /**
- * Token HUD button injection (Foundry v13+, where the HUD is an ApplicationV2
- * and `renderTokenHUD` hands over its HTMLElement).
+ * Token HUD button injection. The HUD is an ApplicationV2, so `renderTokenHUD`
+ * hands over its HTMLElement.
  *
  * The button is built the way core builds its own HUD controls: a
  * `<button type="button" class="control-icon">` with `data-tooltip` and an
@@ -34,13 +34,11 @@
 export function addTokenHudButton({ cssClass, icon, tooltip, active, condition, onClick, requireActor = true }) {
   const resolve = (value, actor, hud) => (typeof value === 'function' ? value(actor, hud) : value);
 
-  return Hooks.on('renderTokenHUD', (hud, html) => {
+  return Hooks.on('renderTokenHUD', (hud, root) => {
     const actor = hud?.actor ?? hud?.object?.actor ?? null;
     if (requireActor && !actor) return;
     if (condition && !condition(actor, hud)) return;
 
-    const root = html instanceof HTMLElement ? html : html?.[0];
-    if (!root) return;
     const col = root.querySelector('.col.left') ?? root;
 
     // Re-renders re-fire the hook; drop any button a previous render left.

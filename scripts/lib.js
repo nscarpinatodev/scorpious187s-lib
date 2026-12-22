@@ -1,6 +1,6 @@
 /**
  * Scorpious187's Module Library — entry point.
- * Foundry VTT v13/v14.
+ * Foundry VTT v14.
  */
 
 import { MODULE_ID, SETTINGS, HOOK_THEME_CHANGED } from './constants.js';
