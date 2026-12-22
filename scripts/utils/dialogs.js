@@ -1,19 +1,17 @@
 /**
- * Dialog helpers: DialogV2 first, legacy Dialog fallback (v12 clients).
+ * Dialog helpers built on DialogV2 (Foundry v13+).
  */
+
+// Looked up on use, not at import, so this file can be loaded outside Foundry.
+const dialogV2 = () => foundry.applications.api.DialogV2;
 
 /**
  * Simple yes/no confirmation.
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} True only when "Yes" was pressed.
  */
 export async function confirm(title, content) {
-  if (foundry?.applications?.api?.DialogV2) {
-    const result = await foundry.applications.api.DialogV2.confirm({
-      window: { title }, content, rejectClose: false,
-    });
-    return result === true;
-  }
-  return (await Dialog.confirm({ title, content, defaultYes: false })) === true;
+  const result = await dialogV2().confirm({ window: { title }, content, rejectClose: false });
+  return result === true;
 }
 
 /**
@@ -21,19 +19,20 @@ export async function confirm(title, content) {
  * @param {string} title
  * @param {string} content HTML
  * @param {Array<{action: string, label: string}>} buttons
- * @returns {Promise<string>} The chosen action ("decline" when closed).
+ * @param {object} [options]
+ * @param {*} [options.dismissed='decline'] What to resolve with when the dialog
+ *   is closed without a choice. Pass null to tell a dismissal apart from a
+ *   "decline" button.
+ * @returns {Promise<string>} The chosen action, or `dismissed` when closed.
  */
-export async function promptChoice(title, content, buttons) {
-  const dialogButtons = buttons.map(b => ({ action: b.action, label: b.label, callback: () => b.action }));
-  if (foundry?.applications?.api?.DialogV2) {
-    return foundry.applications.api.DialogV2.wait({ window: { title }, content, buttons: dialogButtons });
-  }
-  return Dialog.wait({
-    title, content,
-    buttons: Object.fromEntries(buttons.map(b => [b.action, { label: b.label, callback: () => b.action }])),
-    default: buttons[0]?.action,
-    close: () => 'decline',
+export async function promptChoice(title, content, buttons, { dismissed = 'decline' } = {}) {
+  const result = await dialogV2().wait({
+    window: { title },
+    content,
+    buttons: buttons.map(b => ({ action: b.action, label: b.label, callback: () => b.action })),
+    rejectClose: false,
   });
+  return result ?? dismissed;
 }
 
 /**
@@ -43,49 +42,31 @@ export async function promptChoice(title, content, buttons) {
 export async function promptSlider(title, content, inputId, min, max, defaultVal = min, unitLabel = '') {
   const sliderHtml = `${content}
     <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-      <input id="${inputId}" type="range" min="${min}" max="${max}" value="${defaultVal}" style="flex:1">
+      <input id="${inputId}" name="${inputId}" type="range" min="${min}" max="${max}" value="${defaultVal}" style="flex:1">
       <output id="${inputId}_out" style="min-width:2em;text-align:right;font-weight:bold">${defaultVal}</output>
       ${unitLabel ? `<span>${unitLabel}</span>` : ''}
     </div>`;
 
-  function wireSlider(html) {
-    const slider = html?.querySelector?.(`#${inputId}`) ?? document.getElementById(inputId);
-    const output = html?.querySelector?.(`#${inputId}_out`) ?? document.getElementById(`${inputId}_out`);
-    if (slider && output) {
-      slider.addEventListener('input', () => { output.textContent = slider.value; });
-    }
-  }
+  const find = (dialog, id) => dialog?.element?.querySelector(`#${CSS.escape(id)}`) ?? null;
 
-  if (foundry?.applications?.api?.DialogV2) {
-    return foundry.applications.api.DialogV2.prompt({
-      window: { title },
-      content: sliderHtml,
-      ok: {
-        label: 'Confirm',
-        callback: (_event, button, html) => {
-          const el = html?.querySelector?.(`#${inputId}`) ?? button?.form?.elements?.[inputId];
-          return Number(el?.value ?? defaultVal);
-        },
+  return dialogV2().prompt({
+    window: { title },
+    content: sliderHtml,
+    ok: {
+      // DialogV2 button callbacks receive (event, button, dialog).
+      callback: (_event, button, dialog) => {
+        const el = find(dialog, inputId) ?? button?.form?.elements?.[inputId];
+        return Number(el?.value ?? defaultVal);
       },
-      render: function () { wireSlider(this.element); },
-      rejectClose: false,
-    });
-  }
-
-  return new Promise((resolve) => {
-    new Dialog({
-      title,
-      content: `<form>${sliderHtml}</form>`,
-      buttons: {
-        ok: {
-          label: 'Confirm',
-          callback: (html) => resolve(Number(html.find(`#${inputId}`).val() ?? defaultVal)),
-        },
-        cancel: { label: 'Cancel', callback: () => resolve(null) },
-      },
-      default: 'ok',
-      close: () => resolve(null),
-      render: (html) => wireSlider(html[0] ?? html),
-    }).render(true);
+    },
+    // DialogV2.wait invokes this as a plain function: render(event, dialog).
+    render: (_event, dialog) => {
+      const slider = find(dialog, inputId);
+      const output = find(dialog, `${inputId}_out`);
+      if (slider && output) {
+        slider.addEventListener('input', () => { output.textContent = slider.value; });
+      }
+    },
+    rejectClose: false,
   });
 }

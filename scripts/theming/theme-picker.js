@@ -2,6 +2,7 @@ import { MODULE_ID, SETTINGS } from '../constants.js';
 import { THEME_CATEGORIES, getTheme } from './theme-presets.js';
 import { ThemeManager } from './theme-manager.js';
 import { ThemeEditorApp } from './theme-editor.js';
+import { isMatchingHud } from './hud-follow.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -39,6 +40,9 @@ export class ThemePickerApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The theme currently being previewed. */
   #previewTheme = null;
 
+  /** Whether a card has been clicked: until then the windows show what they did before. */
+  #previewing = false;
+
   async _prepareContext(options) {
     const ctx = await super._prepareContext(options);
     this.#savedTheme ??= ThemeManager.activeThemeId();
@@ -75,6 +79,7 @@ export class ThemePickerApp extends HandlebarsApplicationMixin(ApplicationV2) {
       categories,
       previewLabel: getTheme(this.#previewTheme).label,
       dirty: this.#previewTheme !== this.#savedTheme,
+      matchingHud: isMatchingHud(),
     };
   }
 
@@ -85,20 +90,21 @@ export class ThemePickerApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender(context, options);
-    ThemeManager.applyToElement(this.element, MODULE_ID, this.#previewTheme);
+    ThemeManager.applyToElement(this.element, MODULE_ID, this.#previewTheme, { exact: this.#previewing });
   }
 
   _onClose(options) {
     super._onClose(options);
     // Closing without saving reverts any live preview.
-    if (this.#previewTheme !== this.#savedTheme) ThemeManager.apply(this.#savedTheme);
+    if (this.#previewing) ThemeManager.apply();
   }
 
   static #onPreviewTheme(_event, target) {
     const themeId = target.dataset.themeId;
     if (!themeId) return;
     this.#previewTheme = themeId;
-    ThemeManager.apply(themeId); // live, not persisted
+    this.#previewing = true;
+    ThemeManager.apply(themeId, { exact: true }); // live, not persisted
     this.render();
   }
 

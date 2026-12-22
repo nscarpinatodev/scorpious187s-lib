@@ -1,20 +1,22 @@
 /**
  * "Primary GM" election — the single deterministic GM client that executes
  * world-mutating work requested over sockets, so multiple connected GMs never
- * double-run a transaction. Sorted by user id so every client elects the same
- * one.
+ * double-run a transaction.
+ *
+ * Delegates to core's `game.users.activeGM`, which every client resolves to
+ * the same user: the active GM with the highest role, ties broken by lowest
+ * id. Using core's election (rather than a private sort) keeps this in step
+ * with family modules that test `game.users.activeGM?.isSelf` directly.
  */
 
 /** @returns {User|null} The primary active GM user. */
 export function primaryGM() {
-  return game.users
-    .filter(u => u.isGM && u.active)
-    .sort((a, b) => a.id.localeCompare(b.id))[0] ?? null;
+  return game.users?.activeGM ?? null;
 }
 
 /** True when the current client is the primary active GM. */
 export function isPrimaryGM() {
-  return game.user.isGM && game.user.id === primaryGM()?.id;
+  return primaryGM()?.isSelf === true;
 }
 
 /**

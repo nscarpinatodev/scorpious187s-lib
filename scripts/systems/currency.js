@@ -35,7 +35,8 @@ function readWealthSmall(actor, preset) {
 /** Denominations usable when making change (excludes e.g. electrum). */
 function changeDenoms(preset) {
   const usable = preset.denominations.filter(d => d.change !== false);
-  return (usable.length ? usable : preset.denominations).sort((a, b) => b.value - a.value);
+  // Copy before sorting: never reorder the preset's own denomination list.
+  return [...(usable.length ? usable : preset.denominations)].sort((a, b) => b.value - a.value);
 }
 
 /**

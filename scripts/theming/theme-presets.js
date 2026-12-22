@@ -8,6 +8,8 @@
  * them on :root and mirrors them onto each registered module's legacy prefix.
  */
 
+import { HUD_THEME_CATEGORIES } from './hud-themes.js';
+
 export const THEME_CATEGORIES = [
   {
     id: "fantasy",
@@ -979,6 +981,7 @@ export const THEME_CATEGORIES = [
       },
     ],
   },
+  ...HUD_THEME_CATEGORIES,
   {
     id: "custom",
     label: "Custom",

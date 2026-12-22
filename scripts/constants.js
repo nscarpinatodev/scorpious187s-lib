@@ -9,10 +9,15 @@ export const MODULE_TITLE = "Scorpious187's Module Library";
 export const SETTINGS = Object.freeze({
   THEME:        'theme',
   CUSTOM_THEME: 'customTheme',
+  MATCH_HUD:    'matchHud',
   DEBUG:        'debug',
 });
 
-/** Hook fired (via Hooks.callAll) whenever the family theme changes. */
+/**
+ * Hook fired (via Hooks.callAll) whenever the colors this user sees change: the
+ * family theme, or their HUD device while matching it. Its argument is always
+ * the family theme id, which is safe to save.
+ */
 export const HOOK_THEME_CHANGED = 's187lib.themeChanged';
 
 // ── Update notifier ──────────────────────────────────────────────────────────
