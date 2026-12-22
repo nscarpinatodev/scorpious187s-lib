@@ -1,6 +1,9 @@
 <div class="s187-picker">
   <div class="s187-picker-body">
     <p class="s187-picker-hint">{{localize "S187LIB.ThemePicker.Hint"}}</p>
+    {{#if matchingHud}}
+    <p class="s187-picker-hint"><i class="fas fa-link"></i> {{localize "S187LIB.ThemePicker.MatchingHud"}}</p>
+    {{/if}}
     {{#each categories}}
     <section class="s187-picker-category">
       <h4><i class="{{this.icon}}"></i> {{this.label}}</h4>

@@ -1,6 +1,7 @@
 import { MODULE_ID, SETTINGS, HOOK_THEME_CHANGED } from '../constants.js';
 import { S187_VARS, getTheme } from './theme-presets.js';
 import { allRegistrations, getRegistration } from './theme-registry.js';
+import { hudOverrides, wornHudThemeId } from './hud-follow.js';
 
 /**
  * Family-wide theme manager.
@@ -13,6 +14,13 @@ import { allRegistrations, getRegistration } from './theme-registry.js';
  * Foundry's stylesheet overrides window chrome with high-specificity rules;
  * we punch through with inline !important using var() refs so values track
  * :root changes live without re-application.
+ *
+ * Two ids are involved while a player matches the HUD (hud-follow.js). The
+ * family theme id is the world's choice and is what activeThemeId() returns, so
+ * a consumer can show it in a form and save it back. The theme on screen may be
+ * the player's HUD device instead. Asking for the family theme, by its id or by
+ * giving none, gets the one on screen; any other id is taken as asked, so a
+ * shop's own theme still wins.
  */
 
 const INLINE_INPUT_TARGETS =
@@ -29,7 +37,7 @@ function translatePrefix(vars, toPrefix) {
 
 export class ThemeManager {
 
-  /** The active theme id from the family-wide setting. */
+  /** The family theme id: the world's choice, whatever this user has on screen. */
   static activeThemeId() {
     try {
       return game.settings.get(MODULE_ID, SETTINGS.THEME) || 'fantasy-parchment';
@@ -38,14 +46,27 @@ export class ThemeManager {
     }
   }
 
-  /** The active theme object (id, label, icon, noteStyle, vars). */
+  /** The id of the theme on this user's screen: their HUD's if they match it. */
+  static displayedThemeId() {
+    return wornHudThemeId() ?? ThemeManager.activeThemeId();
+  }
+
+  /** The theme on this user's screen (id, label, icon, noteStyle, vars). */
   static getActiveTheme() {
-    return getTheme(ThemeManager.activeThemeId());
+    return getTheme(ThemeManager.displayedThemeId());
+  }
+
+  /** The id to draw for the id a caller asked for (see the header). */
+  static _resolve(themeId, exact) {
+    if (exact && themeId) return themeId;
+    return !themeId || themeId === ThemeManager.activeThemeId() ? ThemeManager.displayedThemeId() : themeId;
   }
 
   /**
    * Compose the final canonical var map for a theme id: preset vars, plus the
-   * saved custom overrides when the id is 'custom', plus caller overrides.
+   * saved custom overrides when the id is 'custom', plus the player's own HUD
+   * heading color and fonts when it is the HUD device they wear, plus caller
+   * overrides.
    */
   static composeVars(themeId, overrides = {}) {
     const theme = getTheme(themeId);
@@ -53,16 +74,21 @@ export class ThemeManager {
     if (themeId === 'custom') {
       try { custom = game.settings.get(MODULE_ID, SETTINGS.CUSTOM_THEME) ?? {}; } catch {}
     }
-    return { ...theme.vars, ...custom, ...overrides };
+    const hud = themeId === wornHudThemeId() ? hudOverrides(theme.vars) : {};
+    return { ...theme.vars, ...custom, ...hud, ...overrides };
   }
 
   /**
    * Apply a theme globally: canonical vars on :root, mirrored legacy prefixes,
    * and a restyle of every open registered window.
+   * @param {string} [themeId]        Defaults to the theme on this user's screen.
+   * @param {object} [options]
+   * @param {boolean} [options.exact] Draw this very theme, for a preview, even if it
+   *                                  is the family theme and the user matches the HUD.
    * @returns The applied theme object.
    */
-  static apply(themeId) {
-    const resolved = themeId ?? ThemeManager.activeThemeId();
+  static apply(themeId, { exact = false } = {}) {
+    const resolved = ThemeManager._resolve(themeId, exact);
     ThemeManager._setRootVars(ThemeManager.composeVars(resolved));
     ThemeManager._restyleOpenWindows(resolved);
     return getTheme(resolved);
@@ -72,12 +98,13 @@ export class ThemeManager {
    * Apply the active (or given) theme to a single application element.
    * @param {HTMLElement} el       The application's root element.
    * @param {string} moduleId      The registered consumer module.
-   * @param {string} [themeId]     Defaults to the family theme.
+   * @param {string} [themeId]     Defaults to the theme on this user's screen.
+   * @param {object} [options]     As for apply().
    */
-  static applyToElement(el, moduleId, themeId) {
+  static applyToElement(el, moduleId, themeId, { exact = false } = {}) {
     if (!el) return;
     const reg = getRegistration(moduleId);
-    const resolved = themeId ?? ThemeManager.activeThemeId();
+    const resolved = ThemeManager._resolve(themeId, exact);
     ThemeManager._setRootVars(ThemeManager.composeVars(resolved));
     el.dataset.s187Theme = resolved;
     if (reg?.datasetKey) {
@@ -90,7 +117,7 @@ export class ThemeManager {
   /** Live-preview an arbitrary canonical var map (used by the theme editor). */
   static previewVars(vars) {
     ThemeManager._setRootVars({ ...getTheme('fantasy-parchment').vars, ...vars });
-    ThemeManager._restyleOpenWindows(ThemeManager.activeThemeId());
+    ThemeManager._restyleOpenWindows(ThemeManager.displayedThemeId());
   }
 
   /** Persist a new family theme (GM only) and broadcast the change. */

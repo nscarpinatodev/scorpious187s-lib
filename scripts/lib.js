@@ -7,6 +7,7 @@ import { MODULE_ID, SETTINGS, HOOK_THEME_CHANGED } from './constants.js';
 import { THEME_CATEGORIES, THEME_VARS, getAllThemes, getTheme, getThemeChoices } from './theming/theme-presets.js';
 import { ThemeManager, seedThemeFromLegacyModules } from './theming/theme-manager.js';
 import { registerTheming, unregisterTheming } from './theming/theme-registry.js';
+import { isHudActive, watchHud } from './theming/hud-follow.js';
 import { ThemeEditorApp } from './theming/theme-editor.js';
 import { ThemePickerApp } from './theming/theme-picker.js';
 import { enumerateNotifierTargets } from './notifier/discovery.js';
@@ -28,6 +29,12 @@ import { registerModule } from './bootstrap.js';
 
 const log = makeLogger(MODULE_ID);
 
+/** Redraw in the theme this user should see, and tell the consumers. */
+function refreshTheme() {
+  ThemeManager.apply();
+  Hooks.callAll(HOOK_THEME_CHANGED, ThemeManager.activeThemeId());
+}
+
 Hooks.once('init', () => {
   // Setting and menu names/hints are passed as i18n KEYS: translations are not
   // loaded until after the init hook, and the settings UI localizes them itself.
@@ -45,6 +52,19 @@ Hooks.once('init', () => {
       ThemeManager.apply(value);
       Hooks.callAll(HOOK_THEME_CHANGED, value);
     },
+  });
+
+  // ── Match the HUD (user) — each player wears their own HUD device ──────────
+  game.settings.register(MODULE_ID, SETTINGS.MATCH_HUD, {
+    name: 'S187LIB.Settings.MatchHud',
+    hint: 'S187LIB.Settings.MatchHudHint',
+    scope: 'user',
+    config: isHudActive(),
+    type: Boolean,
+    default: true,
+    // Foundry runs this on every client for any user's change; refreshTheme()
+    // reads this client's own value, so another player's choice changes nothing.
+    onChange: () => refreshTheme(),
   });
 
   game.settings.register(MODULE_ID, SETTINGS.CUSTOM_THEME, {
@@ -102,6 +122,7 @@ Hooks.once('ready', async () => {
 
   await seedThemeFromLegacyModules();
   ThemeManager.apply();
+  watchHud(refreshTheme);
 
   // Silent GM-only update check; never blocks or breaks world load.
   runAutoDiscovery().catch(err => log.warn('update check failed:', err));

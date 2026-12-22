@@ -1,6 +1,7 @@
 import { MODULE_ID, SETTINGS } from '../constants.js';
-import { THEME_VARS, getTheme } from './theme-presets.js';
+import { THEME_VARS } from './theme-presets.js';
 import { ThemeManager } from './theme-manager.js';
+import { isMatchingHud } from './hud-follow.js';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -52,7 +53,7 @@ export class ThemeEditorApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #seedVars() {
     const saved = game.settings.get(MODULE_ID, SETTINGS.CUSTOM_THEME) ?? {};
-    const active = getTheme(ThemeManager.activeThemeId()).vars;
+    const active = ThemeManager.getActiveTheme().vars;
     const out = {};
     for (const v of THEME_VARS) {
       out[v.key] = saved[v.key] ?? active[v.key] ?? '';
@@ -86,7 +87,8 @@ export class ThemeEditorApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onSubmit(_event, _form, _formData) {
     await game.settings.set(MODULE_ID, SETTINGS.CUSTOM_THEME, this.#working);
     await ThemeManager.setTheme('custom');
-    ui.notifications.info(game.i18n.localize('S187LIB.ThemeEditor.Saved'));
+    ui.notifications.info(game.i18n.localize(
+      isMatchingHud() ? 'S187LIB.ThemeEditor.SavedMatchingHud' : 'S187LIB.ThemeEditor.Saved'));
   }
 
   static #onReset() {
