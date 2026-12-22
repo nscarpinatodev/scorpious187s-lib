@@ -28,9 +28,30 @@ export function itemTypeLabel(item) {
   return loc === key ? String(type).replace(/^\w/, c => c.toUpperCase()) : loc;
 }
 
-/** The item's description HTML, wherever the system keeps it. */
+/**
+ * Whether the item is unidentified and this user may not know what it really
+ * is. GMs always may. Covers `system.identified` (dnd5e, D35E, PF1) and
+ * `system.identification.status` (PF2e/SF2e).
+ */
+function isConcealed(item) {
+  if (globalThis.game?.user?.isGM) return false;
+  const sys = item?.system;
+  return sys?.identified === false || sys?.identification?.status === 'unidentified';
+}
+
+/**
+ * The item's description HTML, wherever the system keeps it. For an
+ * unidentified item, players get the system's unidentified description.
+ */
 export function rawItemDescription(item) {
   const d = item?.system?.description;
+  if (isConcealed(item)) {
+    const sys = item.system;
+    return sys.unidentified?.description                              // dnd5e
+      ?? sys.identification?.unidentified?.data?.description?.value   // PF2e/SF2e
+      ?? d?.unidentified                                              // D35E, PF1
+      ?? '';
+  }
   if (typeof d === 'string') return d;
   return d?.value ?? d?.full ?? d?.gm ?? '';
 }
@@ -57,9 +78,11 @@ export async function enrichItemDescription(html, item) {
  * and dnd5e 6 documents via its getter), and dnd5e 6 `system.rarities` on plain data.
  *
  * @param {Item|object} item
- * @returns {string|number|undefined} First rarity for multi-rarity items.
+ * @returns {string|number|undefined} First rarity for multi-rarity items; "" for
+ *   an unidentified item when the user is not a GM.
  */
 export function itemRarity(item) {
+  if (isConcealed(item)) return '';
   const sys = item?.system;
   const rarities = sys?.rarities;
   // An empty set is a mundane item — return "" (no badge) rather than falling back to "common".
@@ -69,12 +92,13 @@ export function itemRarity(item) {
 
 /**
  * System-aware stat extraction. Dispatches to a per-system extractor; unknown
- * systems use a generic reader.
+ * systems use a generic reader. Players get no stats for an unidentified item.
  * @param {Item|object} item
  * @param {string} [systemId] Defaults to the active game system.
  * @returns {Array<{label: string, value: string}>} Empty fields are skipped.
  */
 export function extractItemStats(item, systemId = game.system?.id ?? '') {
+  if (isConcealed(item)) return [];
   let stats;
   if (systemId === 'dnd5e') stats = stats5e(item);
   else if (systemId === 'pf2e' || systemId === 'sf2e' || isStarfinder2e()) stats = statsPf2e(item);
@@ -119,8 +143,12 @@ function stats5e(item) {
   const range = get('range.value');
   if (range) push('Range', `${range}${get('range.long') ? '/' + get('range.long') : ''} ${get('range.units') || 'ft'}`.trim());
 
-  if (get('armor.value') != null) push('Armor Class', get('armor.value'));
-  if (get('armor.dex') != null) push('Max Dex', `+${get('armor.dex')}`);
+  // Weapons, wands, rings and so on carry an `armor` field too (often 10 or 0),
+  // so ask what the item is before believing it.
+  if (isArmor5e(item)) {
+    if (get('armor.value')) push('Armor Class', get('armor.value'));
+    if (get('armor.dex') != null && get('type.value') !== 'shield') push('Max Dex', `+${get('armor.dex')}`);
+  }
 
   push('Properties', dnd5eProperties(item));
   const weight = typeof get('weight') === 'object' ? get('weight.value') : get('weight');
@@ -131,6 +159,17 @@ function stats5e(item) {
   push('Rarity', rarityCount > 1 ? 'Varies' : titleCase(itemRarity(item)));
   if (get('attunement')) push('Attunement', 'Required');
   return out;
+}
+
+/** Whether a D&D 5e item is worn armor or a shield. */
+function isArmor5e(item) {
+  if (item?.type !== 'equipment') return false;
+  const type = item.system?.type?.value;
+  // Some of the system's own magic armor (Elven Chain, Dwarven Plate) has no type set.
+  if (!type) return Number(item.system?.armor?.value) > 0;
+  const armorTypes = globalThis.CONFIG?.DND5E?.armorTypes
+    ?? { light: true, medium: true, heavy: true, natural: true, shield: true };
+  return type in armorTypes;
 }
 
 function dnd5eProperties(item) {
