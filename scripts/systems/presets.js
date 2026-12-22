@@ -59,6 +59,12 @@ async function inventoryApplyCoins(actor, preset, coins) {
   }
 }
 
+/**
+ * How many items a PF2e/SF2e price buys. Ammunition and the like are priced
+ * per batch: { value: { sp: 1 }, per: 10 } is one silver for ten arrows.
+ */
+const pricePer = item => Math.max(1, Number(item.system?.price?.per) || 1);
+
 const standardXP = {
   path: 'system.details.xp.value',
   apply: (actor, amount) => addByPath(actor, 'system.details.xp.value', amount),
@@ -140,7 +146,8 @@ export const SYSTEM_PRESETS = {
         const coins = item.system?.price?.value;
         if (coins && typeof coins === 'object') {
           const v = { pp: 10, gp: 1, sp: 0.1, cp: 0.01 };
-          return Object.entries(coins).reduce((sum, [k, n]) => sum + (Number(n) || 0) * (v[k] ?? 0), 0);
+          const sum = Object.entries(coins).reduce((s, [k, n]) => s + (Number(n) || 0) * (v[k] ?? 0), 0);
+          return sum / pricePer(item);
         }
         return genericItemValue(item);
       },
@@ -191,11 +198,11 @@ export const SYSTEM_PRESETS = {
         if (price && typeof price === 'object') {
           const credits = Number(price.credits) || 0;
           const upb = Number(price.upb) || 0;
-          if (credits || upb) return credits + upb;
+          if (credits || upb) return (credits + upb) / pricePer(item);
           // Some SF2e content reuses PF2e coin keys (1 credit ≈ 1 gp).
           const v = { pp: 10, gp: 1, sp: 0.1, cp: 0.01 };
           const sum = Object.entries(price).reduce((s, [k, n]) => s + (Number(n) || 0) * (v[k] ?? 0), 0);
-          if (sum) return sum;
+          if (sum) return sum / pricePer(item);
         }
         return genericItemValue(item);
       },
