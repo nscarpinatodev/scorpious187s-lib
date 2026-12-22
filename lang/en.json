@@ -5,6 +5,9 @@
   "S187LIB.Settings.MatchHudHint": "Show Scorpious187 module windows (Quest Tracker, Customizable Shop, Loot Roller, ...) in the colors of the HUD device you are wearing, instead of the Family Theme. This is your own choice; other players keep theirs.",
   "S187LIB.Settings.Debug": "Debug Logging",
 
+  "S187LIB.Price.Batch": "{price} for {count}",
+  "S187LIB.Price.UnderCoin": "under {price}",
+
   "S187LIB.ThemePicker.Title": "Theme Preview",
   "S187LIB.ThemePicker.Open": "Preview Themes",
   "S187LIB.ThemePicker.MenuHint": "Browse every theme as a live preview and apply one to all Scorpious187 modules at once.",

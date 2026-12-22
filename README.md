@@ -63,7 +63,7 @@ What it exports:
 | --- | --- |
 | Bootstrap | `registerModule`, `LIB_ID` |
 | Theming | `ThemeManager`, `registerTheming`, `unregisterTheming`, `getTheme`, `getAllThemes`, `getThemeChoices`, `THEME_CATEGORIES`, `THEME_VARS`, `HOOK_THEME_CHANGED`, `openThemeEditor`, `openThemePicker` |
-| Systems | `SYSTEM_PRESETS`, `getSystemPreset`, `getSystemPresetList(filter?)`, `registerSystemPreset`, `detectSystemId`, `isStarfinder2e`, `applyCoins`, `applyXP`, `resolveHP`, `resolveCreatureType`, `currency.*` (wealth, change-making, item value) |
+| Systems | `SYSTEM_PRESETS`, `getSystemPreset`, `getSystemPresetList(filter?)`, `registerSystemPreset`, `detectSystemId`, `isStarfinder2e`, `applyCoins`, `applyXP`, `resolveHP`, `resolveCreatureType`, `currency.*` (wealth, change-making, item value, bill rounding, `formatPrice` for prices in real coins) |
 | Item display | `extractItemStats`, `itemTypeLabel`, `itemRarity`, `rawItemDescription`, `enrichItemDescription`, `titleCase` |
 | Utilities | `makeLogger` (`log`, `warn`, `error`, `debug`, `debugWarn`, `trace`, `guarded`), `primaryGM`, `isPrimaryGM`, `runAsPrimaryGM`, `makeSocketRouter`, `dialogs.*`, `registerHelpers`, `preloadTemplates`, `addTokenHudButton`, `tokenDistance`, `runMigrations`, `compareSemver`, `isNewerVersion` |
 | Notifier | `openUpdateBoard` |

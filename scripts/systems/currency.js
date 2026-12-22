@@ -122,6 +122,76 @@ export function adjustWealth(preset, actor, deltaBase) {
     : defaultAdjustWealth(actor, preset, deltaBase);
 }
 
+// ── Prices and bills ─────────────────────────────────────────────────────────
+
+/** Guards against float noise: 0.30000000000000004 is not more than 0.3. */
+const NUDGE = 1e-6;
+
+/** Between a number and its coin, so a price only ever wraps between coins. */
+const NBSP = '\u00a0';
+
+/** Round an amount to two decimal places. */
+export function roundCoin(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+/** What `qty` goods at `unit` each come to, keeping an amount too small to round. */
+export function lineTotal(unit, qty) {
+  const total = unit * qty;
+  return roundCoin(total) || total;
+}
+
+/**
+ * Round what a deal comes to up to a whole number of the smallest coin, so the
+ * total shown is the total that changes hands. A buyer pays the odd fraction
+ * and a seller (negative `net`) goes without it; the other way round, cheap
+ * goods bought or sold one at a time would be free money.
+ */
+export function wholeCoins(preset, net) {
+  const unit = smallestUnit(preset.denominations);
+  return roundCoin(Math.ceil(net / unit - NUDGE) * unit) || 0; // never -0
+}
+
+/**
+ * The denominations prices are quoted in: no electrum, and nothing above the
+ * base coin where there are smaller ones, so 16.5 gp is not "1 pp 6 gp 5 sp".
+ */
+function priceDenoms(preset) {
+  const usable = changeDenoms(preset);
+  return usable.some(d => d.value < 1) ? usable.filter(d => d.value <= 1) : usable;
+}
+
+/**
+ * An amount of base units as real coins: "16 gp 5 sp", "1 gc 5 ss", "30 Caps".
+ * Rounds the way a bill does: up to a whole coin, or down when `selling`.
+ *
+ * Some goods are worth less than one coin apiece. With `each`, their price is
+ * given by the batch ("1 cp for 10"); any other such amount is "under 1 cp".
+ *
+ * @param {object} preset A currency preset ({ denominations }).
+ * @param {number} amount The sign is ignored.
+ * @param {{selling?: boolean, each?: boolean}} [options]
+ */
+export function formatPrice(preset, amount, { selling = false, each = false } = {}) {
+  const denominations = priceDenoms(preset);
+  const name = d => denominations.length > 1 ? d.key : d.label;
+  const unit = smallestUnit(denominations);
+  const coin = `1${NBSP}${name(denominations.find(d => d.value === unit))}`;
+
+  const exact = Math.abs(Number(amount) || 0);
+  if (!exact) return `0${NBSP}${name(denominations.find(d => d.value === 1) ?? denominations[0])}`;
+
+  const count = lineTotal(exact, 1) / unit;
+  if (count < 1 - NUDGE) {
+    if (!each) return game.i18n.format('S187LIB.Price.UnderCoin', { price: coin });
+    const batch = selling ? Math.ceil(unit / exact - NUDGE) : Math.floor(unit / exact + NUDGE);
+    return batch > 1 ? game.i18n.format('S187LIB.Price.Batch', { price: coin, count: batch }) : coin;
+  }
+  const whole = selling ? Math.floor(count + NUDGE) : Math.ceil(count - NUDGE);
+  const coins = splitToCoins({ denominations }, whole * unit);
+  return denominations.filter(d => coins[d.key]).map(d => `${coins[d.key]}${NBSP}${name(d)}`).join(' ');
+}
+
 // ── cp-based compatibility helpers (Loot Roller math) ────────────────────────
 
 /** Standard 5e/PF2e conversion: 1 pp = 10 gp = 100 sp = 1000 cp (5e adds ep = 5 sp). */
