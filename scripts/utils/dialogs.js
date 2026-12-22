@@ -1,5 +1,5 @@
 /**
- * Dialog helpers built on DialogV2 (Foundry v13+).
+ * Dialog helpers built on DialogV2.
  */
 
 // Looked up on use, not at import, so this file can be loaded outside Foundry.
